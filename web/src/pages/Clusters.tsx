@@ -54,8 +54,9 @@ const Clusters: React.FC = () => {
       } else {
         message.error(response.data.message || t('clusters.addFailed'));
       }
-    } catch (err) {
-      message.error(t('clusters.addFailed'));
+    } catch (err: any) {
+      const errorMsg = err?.response?.data?.message || err?.message || t('clusters.addFailed');
+      message.error(errorMsg);
     } finally {
       setLoading(false);
     }

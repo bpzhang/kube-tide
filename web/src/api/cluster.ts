@@ -105,7 +105,7 @@ export const getClusterDetails = (clusterName: string) => {
 };
 
 export const addCluster = (cluster: Cluster) => {
-  return api.post<{code: number; message: string}>('/clusters', cluster);
+  return api.post<{code: number; message: string}>('/clusters', cluster, { timeout: 30000 });
 };
 
 export const removeCluster = (clusterName: string) => {

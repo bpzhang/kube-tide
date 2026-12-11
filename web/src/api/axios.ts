@@ -31,9 +31,8 @@ apiClient.interceptors.response.use(
         console.error('Unauthorized access - perhaps you need to log in?');
         return Promise.reject(new Error('Unauthorized access'));
       } else if (status === 500) {
-        // handle server error
         console.error('Server error - please try again later');
-        return Promise.reject(new Error('Server error'));
+        return Promise.reject(new Error(data?.message || 'Server error'));
       }
     }
     return Promise.reject(error);

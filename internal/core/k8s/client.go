@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"kube-tide/internal/utils/logger"
@@ -23,9 +24,32 @@ type ClientManager struct {
 	mutex           sync.RWMutex
 }
 
+func expandKubeconfigPath(path string) (string, error) {
+	p := strings.TrimSpace(path)
+	if p == "" {
+		return "", fmt.Errorf("kubeconfig path is empty")
+	}
+	if p == "~" || strings.HasPrefix(p, "~/") || strings.HasPrefix(p, `~\`) {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", fmt.Errorf("failed to resolve home directory: %w", err)
+		}
+		if p == "~" {
+			p = home
+		} else {
+			p = filepath.Join(home, p[2:])
+		}
+	}
+	p = os.ExpandEnv(p)
+	return filepath.Clean(p), nil
+}
+
 func (cm *ClientManager) ValidateKubeconfig(path string) error {
-	// Load kubeconfig
-	config, err := clientcmd.BuildConfigFromFlags("", path)
+	resolvedPath, err := expandKubeconfigPath(path)
+	if err != nil {
+		return err
+	}
+	config, err := clientcmd.BuildConfigFromFlags("", resolvedPath)
 	if err != nil {
 		return fmt.Errorf("failed to build kubeconfig: %w", err)
 	}
@@ -93,8 +117,11 @@ func (cm *ClientManager) addCluster(clusterName, kubeconfigPath, addType, promet
 	cm.mutex.Lock()
 	defer cm.mutex.Unlock()
 
-	// Load kubeconfig
-	config, err := clientcmd.BuildConfigFromFlags("", kubeconfigPath)
+	resolvedPath, err := expandKubeconfigPath(kubeconfigPath)
+	if err != nil {
+		return err
+	}
+	config, err := clientcmd.BuildConfigFromFlags("", resolvedPath)
 	if err != nil {
 		return fmt.Errorf("failed to build kubeconfig: %w", err)
 	}
